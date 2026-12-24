@@ -1,4 +1,4 @@
-name: Build Android
+name: Build LiqRadar Pro APK
 
 on:
   workflow_dispatch:
@@ -23,11 +23,26 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Find project directory
+        id: project
+        shell: bash
+        run: |
+          FILE=$(find . -type f -name settings.gradle -print -quit)
+          if [ -z "$FILE" ]; then
+            echo "Gradle project not found"
+            exit 1
+          fi
+          DIR=$(dirname "$FILE")
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+          echo "Project found at $DIR"
+
       - name: Build APK
-        run: gradle :app:assembleDebug
+        working-directory: ${{ steps.project.outputs.dir }}
+        run: gradle :app:assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: LiqRadar-Pro-debug
-          path: app/build/outputs/apk/debug/*.apk
+          name: LiqRadar-Pro-APK
+          path: ${{ steps.project.outputs.dir }}/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
