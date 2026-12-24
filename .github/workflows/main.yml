@@ -12,6 +12,23 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
+      - name: Extract project
+        run: |
+          unzip -o LiqRadar-Pro-6.0-alpha-source.zip -d extracted
+          find extracted -type f
+
+      - name: Find Gradle project
+        id: project
+        shell: bash
+        run: |
+          FILE=$(find extracted -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)
+          if [ -z "$FILE" ]; then
+            echo "Gradle project not found"
+            exit 1
+          fi
+          DIR=$(dirname "$FILE")
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
@@ -22,19 +39,6 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-
-      - name: Find project directory
-        id: project
-        shell: bash
-        run: |
-          FILE=$(find . -type f -name settings.gradle -print -quit)
-          if [ -z "$FILE" ]; then
-            echo "Gradle project not found"
-            exit 1
-          fi
-          DIR=$(dirname "$FILE")
-          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
-          echo "Project found at $DIR"
 
       - name: Build APK
         working-directory: ${{ steps.project.outputs.dir }}
